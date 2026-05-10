@@ -255,6 +255,22 @@ class AdaptiveRuleEngine:
                 "severity": "HIGH",
             })
 
+        # ── Rule R10: Identical Amount Clustering (Ledger Balancing) ──────
+        txns = features.get("transactions", [])
+        if len(txns) >= 5:
+            amounts = [t.get("amount", 0) for t in txns]
+            from collections import Counter
+            counts = Counter(amounts)
+            most_common_amt, count = counts.most_common(1)[0]
+            if count >= 4 and most_common_amt > 1000:
+                score_components.append(0.60)
+                triggered.append({
+                    "rule": "R10_IDENTICAL_AMOUNT_CLUSTERING",
+                    "detail": f"Detected {count} transactions of exactly ₹{most_common_amt:,.2f}. Repeated identical amounts are used to balance illicit ledgers.",
+                    "fraud_type": "ROUND_TRIP_LAYERING",
+                    "severity": "MEDIUM",
+                })
+
         rule_score = max(score_components) if score_components else 0.0
         return rule_score, triggered
 

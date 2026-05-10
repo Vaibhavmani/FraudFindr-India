@@ -11,15 +11,19 @@ import { resetSession, getStats } from './utils/api';
 import InvestigatorAssistant from './components/InvestigatorAssistant';
 
 
-export default function App() {
-    const [activeView, setActiveView] = useState('dashboard');
-    const [viewParams, setViewParams] = useState({});
-    const [dataLoaded, setDataLoaded] = useState(false);
-    const [stats, setStats] = useState(null);
-    const [hasAttemptedFetch, setHasAttemptedFetch] = useState(false);
-    const [refreshKey, setRefreshKey] = useState(0);
+    const [theme, setTheme] = useState(localStorage.getItem('theme') || 'dark');
+
+    React.useEffect(() => {
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem('theme', theme);
+    }, [theme]);
+
+    const toggleTheme = () => setTheme(prev => prev === 'dark' ? 'light' : 'dark');
+
+    const [loading, setLoading] = useState(false);
 
     const fetchGlobalStats = useCallback(async () => {
+        setLoading(true);
         try {
             const data = await getStats();
             setStats(data);
@@ -29,8 +33,10 @@ export default function App() {
             }
         } catch (err) {
             console.error("Failed to fetch stats:", err);
+        } finally {
+            setLoading(false);
+            setHasAttemptedFetch(true);
         }
-        setHasAttemptedFetch(true);
     }, [activeView]);
 
     // Check initial data status on mount
@@ -39,13 +45,19 @@ export default function App() {
     }, []);
 
     const handleDataLoaded = useCallback(async () => {
-        await fetchGlobalStats();
-        setRefreshKey(k => k + 1);
-        setActiveView(prev => prev === 'upload' ? 'dashboard' : prev);
+        setLoading(true);
+        try {
+            await fetchGlobalStats();
+            setRefreshKey(k => k + 1);
+            setActiveView(prev => prev === 'upload' ? 'dashboard' : prev);
+        } finally {
+            setLoading(false);
+        }
     }, [fetchGlobalStats]);
 
     const handleReset = useCallback(async () => {
         if (!window.confirm("Are you sure you want to clear all data and start a new case? This will refresh the page.")) return;
+        setLoading(true);
         try {
             await resetSession();
             // The nuclear option: reload the entire browser page to wipe all state
@@ -56,6 +68,8 @@ export default function App() {
             if (window.confirm("Backend reset might have failed. Force refresh anyway?")) {
                 window.location.reload();
             }
+        } finally {
+            setLoading(false);
         }
     }, []);
 
@@ -69,7 +83,7 @@ export default function App() {
             case 'dashboard':
                 return <Dashboard refreshKey={refreshKey} stats={stats} onNavigate={handleNavigate} onDataLoaded={handleDataLoaded} onReset={handleReset} />;
             case 'upload':
-                return <UploadPanel onDataLoaded={handleDataLoaded} />;
+                return <UploadPanel onDataLoaded={handleDataLoaded} setLoading={setLoading} />;
             case 'transactions':
                 return <TransactionTable refreshKey={refreshKey} />;
             case 'graph':
@@ -87,11 +101,21 @@ export default function App() {
 
     return (
         <div className="app-layout">
-            <Sidebar activeView={activeView} onNavigate={handleNavigate} dataLoaded={dataLoaded} onReset={handleReset} />
+            <Sidebar activeView={activeView} onNavigate={handleNavigate} dataLoaded={dataLoaded} onReset={handleReset} theme={theme} toggleTheme={toggleTheme} />
             <main className="main-content">
                 {renderView()}
             </main>
             <InvestigatorAssistant dataLoaded={dataLoaded} />
+            
+            {loading && (
+                <div className="loading-overlay animate-fade-in">
+                    <div className="loading-content">
+                        <div className="loading-spinner"></div>
+                        <h3>Processing Forensic Data...</h3>
+                        <p>Analysing patterns, resolving entities, and mapping fund trails.</p>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

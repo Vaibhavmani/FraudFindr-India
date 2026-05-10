@@ -28,23 +28,18 @@ The rapid digitization of financial services in India has led to a catastrophic 
 
 ---
 
-## ✨ Key Features
+### 🧠 Forensic Intelligence
+The platform implements 20+ specialized forensic algorithms, including:
+*   **Structuring (Smurfing)**: Detecting split transactions to bypass the ₹50,000 PMLA reporting threshold.
+*   **Identical Amount Clustering**: Identifying repeated specific amounts used to balance illicit ledgers.
+*   **High-Velocity Churn**: Detecting 'Spike-and-Drain' signatures typical of cyber-enabled fraud.
+*   **Taint Analysis**: Calculating the "Criminality Index" based on suspicious inflows.
+*   **AI Narrative Synthesis**: Uses Gemini Flash 2.0 to generate investigator briefs that reference specific UTRs and PMLA/BNS sections.
 
-### 🏦 Industrial-Grade Parsing
-*   **Multi-Bank Intelligence**: Native support for **SBI** and **HDFC** PDF/CSV statements.
-*   **Secure Ingestion**: Handles password-protected PDFs and complex multi-line narrations.
-*   **Hybrid Extraction**: Uses a 3-stage pipeline (Table Extraction → Row Merging → Regex Fallback) for 99.9% data integrity.
-
-### 🧠 AI-Powered Anomaly Detection (ADT)
-The engine implements 15+ specialized forensic algorithms, including:
-*   **Structuring (Smurfing)**: Detecting split transactions to bypass reporting thresholds.
-*   **High-Velocity Churn**: Identifying accounts used for rapid fund pass-through.
-*   **Taint Analysis**: Calculating the "Criminality Index" of an account based on suspicious inflows.
-
-### 🕸️ Fund Trail Visualization
-*   **Interactive Graphs**: Powered by `vis-network`, visualize the flow of money between entities.
-*   **Node Enrichment**: Automatically identifies VPAs, UTRs, and Merchant names.
-*   **Multi-Hop Detection**: Follow the money through multiple accounts to identify the ultimate beneficiary.
+### 🌙 Premium UI/UX
+*   **Stealth Mode (Dark/Light)**: Toggle between professional dark and high-clarity light themes.
+*   **Fund Trail Graphs**: powered by `vis-network`, visualize the flow of money between entities.
+*   **Processing Overlays**: Real-time feedback during deep-graph analysis and AI synthesis.
 
 ---
 
@@ -91,6 +86,10 @@ Simply run the included batch script to start both Backend and Frontend:
 | **PMLA 2002** | Layering and integration pattern detection for money laundering cases. |
 
 ---
+
+## 📝 License & Contributing
+
+This project is licensed under the **MIT License**. We welcome contributions from forensic accountants, LEAs, and developers. See [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines.
 
 ## 👤 Author & Support
 

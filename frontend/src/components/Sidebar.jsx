@@ -10,7 +10,7 @@ const NAV_ITEMS = [
     { id: 'report', icon: '📄', label: 'Generate Report' },
 ];
 
-export default function Sidebar({ activeView, onNavigate, dataLoaded, onReset }) {
+export default function Sidebar({ activeView, onNavigate, dataLoaded, onReset, theme, toggleTheme }) {
     return (
         <aside className="sidebar">
             <div className="sidebar-header">
@@ -51,14 +51,24 @@ export default function Sidebar({ activeView, onNavigate, dataLoaded, onReset })
                     <span style={{ color: 'var(--text-muted)', fontSize: 9 }}>STABLE</span>
                 </div>
 
-                <div className="nav-section-title" style={{ marginTop: 16 }}>Case Management</div>
                 <div
                     className="nav-item danger"
                     onClick={onReset}
                     title="Clear all statements and start a fresh case"
+                    style={{ marginTop: 12 }}
                 >
                     <span className="nav-item-icon">🔄</span>
                     <span>Start New Case</span>
+                </div>
+
+                <div className="nav-section-title" style={{ marginTop: 16 }}>Preferences</div>
+                <div
+                    className="nav-item"
+                    onClick={toggleTheme}
+                    title="Switch between Light and Dark mode"
+                >
+                    <span className="nav-item-icon">{theme === 'dark' ? '☀️' : '🌙'}</span>
+                    <span>{theme === 'dark' ? 'Light Mode' : 'Stealth Mode (Dark)'}</span>
                 </div>
             </nav>
 

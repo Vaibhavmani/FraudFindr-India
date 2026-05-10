@@ -382,6 +382,16 @@ class ImprovedGraphEngine:
             # Sort transactions by date descending
             node_txns.sort(key=lambda x: x.get("date", ""), reverse=True)
 
+            # Round amount analysis
+            round_count = 0
+            max_cash = 0
+            for t in node_txns:
+                amt = t.get("amount", 0)
+                if amt > 0 and (amt % 100 == 0 or amt % 500 == 0 or amt % 1000 == 0):
+                    round_count += 1
+                if "ATM" in t.get("channel", "") or "CASH" in t.get("channel", ""):
+                    max_cash = max(max_cash, amt)
+
             features[node] = {
                 # Structural
                 "in_degree":              self.G.in_degree(node),
@@ -397,6 +407,8 @@ class ImprovedGraphEngine:
                 "pass_through_ratio":     pt_ratios.get(node, 0),
                 "unique_counterparties":  self.G.degree(node),
                 "avg_txn_amount":         (inflow + outflow) / max(txn_count, 1),
+                "round_amount_ratio":     round_count / max(txn_count, 1),
+                "max_single_cash_txn":    max_cash,
                 # Temporal
                 "txn_count":              txn_count,
                 "night_ratio":            night_count / max(txn_count, 1),
