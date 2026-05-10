@@ -1,0 +1,55 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+venv/
+.venv/
+*.egg
+
+# Node
+node_modules/
+dist/
+.cache/
+
+# Environment
+.env
+.env.local
+.env.*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+backend/backend.log
+
+# Reports output
+backend/reports_output/
+reports/
+
+# Uploads
+backend/uploads/
+uploads/
+
+# Temporary / Scratch
+scratch/
+temp_docx/
+backend/scratch/
+**/debug_*.py
+**/test_*.json
+
+# Binary / Sensitive documents
+*.pdf
+*.docx
+*.xlsx
+*.pptx
