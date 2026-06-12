@@ -10,6 +10,13 @@ import AnalyticsPanel from './components/AnalyticsPanel';
 import { resetSession, getStats } from './utils/api';
 import InvestigatorAssistant from './components/InvestigatorAssistant';
 
+export default function App() {
+    const [activeView, setActiveView] = useState('dashboard');
+    const [stats, setStats] = useState(null);
+    const [dataLoaded, setDataLoaded] = useState(false);
+    const [refreshKey, setRefreshKey] = useState(0);
+    const [viewParams, setViewParams] = useState({});
+    const [hasAttemptedFetch, setHasAttemptedFetch] = useState(false);
 
     const [theme, setTheme] = useState(localStorage.getItem('theme') || 'dark');
 

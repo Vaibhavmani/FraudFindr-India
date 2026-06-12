@@ -106,8 +106,8 @@ export default function UploadPanel({ onDataLoaded }) {
     const handleDrop = (e) => {
         e.preventDefault();
         setDragover(false);
-        const file = e.dataTransfer.files[0];
-        if (file) handleUpload(file);
+        const files = e.dataTransfer.files;
+        if (files && files.length > 0) handleUpload(files);
     };
 
     return (

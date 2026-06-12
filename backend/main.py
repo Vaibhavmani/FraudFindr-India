@@ -6,6 +6,7 @@ for Indian Law Enforcement Agencies.
 """
 import os
 import uuid
+import logging
 from pathlib import Path
 from datetime import datetime, timedelta
 import math
@@ -17,6 +18,8 @@ from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response, JSONResponse
 from typing import Optional, List, Dict
+
+logger = logging.getLogger(__name__)
 
 from config import (
     API_TITLE, API_VERSION, API_DESCRIPTION,
@@ -706,6 +709,9 @@ async def upload_statement(
                 parsed_rows, failed_chunks, account_meta, GEMINI_API_KEY
             )
             
+            if len(normalized_txns) == 0:
+                raise Exception("Gemini Pipeline returned 0 transactions (likely API failure), falling back to legacy parser")
+            
             # 4. Map back to common Transaction format for Fraud Engines
             new_transactions = []
             for t in normalized_txns:
@@ -722,7 +728,7 @@ async def upload_statement(
                     "upi_vpa": (t.receiver_upi if t.debit else t.sender_upi) or t.counterparty_upi_raw,
                     "upi_utr": t.utr_ref,
                     "counterparty": t.ai_counterparty_name or t.counterparty_name_raw,
-                    "counterparty_account": (t.receiver_account if t.debit else t.sender_account) or t.counterparty_account_raw if hasattr(t, 'counterparty_account_raw') else None,
+                    "counterparty_account": (t.receiver_account if t.debit else t.sender_account) or (t.counterparty_account_raw if hasattr(t, 'counterparty_account_raw') else None),
                     "counterparty_type": t.ai_counterparty_type,
                     "sender_name": t.sender_name if t.sender_name != "Self" else account_meta.holder_name,
                     "sender_upi": t.sender_upi,
@@ -731,8 +737,8 @@ async def upload_statement(
                     "receiver_name": t.receiver_name if t.receiver_name != "Self" else account_meta.holder_name,
                     "receiver_upi": t.receiver_upi,
                     "receiver_account": t.receiver_account,
-                    "sender_mobile": t.sender_mobile or (re.search(r'(?<!\d)([6-9]\d{9})(?!\d)', t.raw_narration or "").group(1) if not t.debit and re.search(r'(?<!\d)([6-9]\d{9})(?!\d)', t.raw_narration or "") else None),
-                    "receiver_mobile": t.receiver_mobile or (re.search(r'(?<!\d)([6-9]\d{9})(?!\d)', t.raw_narration or "").group(1) if t.debit and re.search(r'(?<!\d)([6-9]\d{9})(?!\d)', t.raw_narration or "") else None),
+                    "sender_mobile": t.sender_mobile,
+                    "receiver_mobile": t.receiver_mobile,
                     "receiver_bank": t.receiver_bank,
                     "transaction_type": t.ai_txn_type_refined or t.txn_type,
                     "payment_mode": t.txn_type, # Stage 1 type as mode
@@ -761,8 +767,7 @@ async def upload_statement(
             }
         except Exception as e:
             # Fallback to legacy parser on error
-            import logging
-            logging.error(f"Gemini Pipeline Error: {e}")
+            logger.error(f"Gemini Pipeline Error: {e}")
             result = parse_pdf_statement(content, account_id=account_id, password=password)
     elif filename.endswith(".pdf"):
         # Parse the PDF statement using legacy logic
@@ -774,12 +779,11 @@ async def upload_statement(
         except UnicodeDecodeError:
             # Fallback to latin-1 if utf-8 fails (sometimes bank statements have weird encodings)
             csv_text = content.decode("latin-1")
-        
-        import logging
-        logging.warning(f"CSV DEBUG: first 100 chars = {repr(csv_text[:100])}")
-        logging.warning(f"CSV DEBUG: total length = {len(csv_text)}")
+
+        logger.warning(f"CSV DEBUG: first 100 chars = {repr(csv_text[:100])}")
+        logger.warning(f"CSV DEBUG: total length = {len(csv_text)}")
         result = parse_csv_statement(csv_text, account_id=account_id)
-        logging.warning(f"CSV DEBUG: result total_transactions = {result.get('total_transactions')}, bank = {result.get('bank_format')}")
+        logger.warning(f"CSV DEBUG: result total_transactions = {result.get('total_transactions')}, bank = {result.get('bank_format')}")
     else:
         raise HTTPException(status_code=400, detail="Unsupported file format. Please upload a PDF or CSV file.")
 
@@ -852,6 +856,7 @@ async def upload_statement(
         "file_hash": result["file_hash"],
         "message": f"Successfully parsed {result['total_transactions']} transactions from {result['bank_format']} format statement",
         "forensic_status": "Advanced Forensic Engine active",
+        "filename": file.filename
     }
 
 
