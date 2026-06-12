@@ -831,7 +831,17 @@ async def upload_statement(
 
     # Extract transactions from result
     new_transactions = result.get("transactions", [])
-    
+
+    # Ensure all transactions have required metadata fields
+    metadata = result.get("metadata", {})
+    for txn in new_transactions:
+        if "account_holder" not in txn:
+            txn["account_holder"] = metadata.get("account_holder", "Unknown")
+        if "account_id" not in txn:
+            txn["account_id"] = account_id
+        if "bank_format" not in txn:
+            txn["bank_format"] = result.get("bank_format", "UNKNOWN")
+
     # Merge with existing transactions in session
     session_data["transactions"].extend(new_transactions)
     
