@@ -170,16 +170,18 @@ def _generate_graph_insights(graph_engine: ImprovedGraphEngine, anomaly_results:
 
 def run_forensic_pipeline(raw_transactions: list[dict]) -> dict:
     """
-    Orchestrates the forensic pipeline. 
+    Orchestrates the forensic pipeline.
     Branches between Legacy Ensemble v2 and Upgraded BankTrace v3.
     """
     # 0. Pre-process: Ensure dates are datetime objects and filter out garbage
     clean_txns = []
+    skip_count = 0
     for txn in raw_transactions:
         dt = txn.get("date")
         if not dt:
+            skip_count += 1
             continue
-            
+
         if isinstance(dt, str):
             try:
                 txn["date"] = datetime.fromisoformat(dt)
@@ -187,10 +189,34 @@ def run_forensic_pipeline(raw_transactions: list[dict]) -> dict:
                 try:
                     txn["date"] = datetime.strptime(dt, "%Y-%m-%d")
                 except ValueError:
-                    continue # Skip if date is totally unparseable
-        
+                    try:
+                        txn["date"] = datetime.strptime(dt, "%d-%m-%Y")
+                    except ValueError:
+                        skip_count += 1
+                        continue # Skip if date is totally unparseable
+
         clean_txns.append(txn)
-    
+
+    if skip_count > 0:
+        logger.warning(f"Skipped {skip_count} transactions due to unparseable dates. Processed {len(clean_txns)} valid transactions.")
+
+    if len(clean_txns) == 0:
+        logger.error(f"No valid transactions found after date parsing. Original count: {len(raw_transactions)}")
+        return {
+            "transactions": [],
+            "anomaly_results": [],
+            "anomaly_count": 0,
+            "structuring_alerts": [],
+            "legitimacy": {},
+            "tvb_baseline": {},
+            "benford_test": {},
+            "pmla_stage": "ERROR",
+            "taint_percentage": 0.0,
+            "hhi_index": 0.0,
+            "channel_entropy": 0.0,
+            "graph_data": {"nodes": [], "edges": [], "insights": [], "cycles_detected": []}
+        }
+
     raw_transactions = clean_txns
 
     # Categorize (Module 0)

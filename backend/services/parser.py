@@ -964,13 +964,22 @@ def _parse_pdf_row_generic(row: List[str], bank_format: str) -> Optional[Dict]:
 def _parse_sbi_row(row: dict) -> dict:
     """Parse a single SBI format row into normalized dict."""
     # Handle different possible header variations
-    date_key = next((k for k in row if "t" in k.lower() and "date" in k.lower()), None)
-    value_date_key = next((k for k in row if "value" in k.lower() and "date" in k.lower()), None)
-    desc_key = next((k for k in row if "desc" in k.lower() or "narration" in k.lower()), None)
-    ref_key = next((k for k in row if "ref" in k.lower() or "cheque" in k.lower() or "chq" in k.lower()), None)
-    debit_key = next((k for k in row if "debit" in k.lower() or "withdrawal" in k.lower() or "dr" in k.lower().split()), None)
-    credit_key = next((k for k in row if "credit" in k.lower() or "deposit" in k.lower() or "cr" in k.lower().split()), None)
-    balance_key = next((k for k in row if "balance" in k.lower() or "bal" in k.lower().split()), None)
+    # More lenient key matching that handles extra spaces and variations
+    date_key = None
+    for k in row:
+        k_lower = k.strip().lower()
+        if "date" in k_lower and ("txn" in k_lower or "transaction" in k_lower or k_lower == "date"):
+            date_key = k
+            break
+    if not date_key:
+        date_key = next((k for k in row if "date" in k.strip().lower()), None)
+
+    value_date_key = next((k for k in row if "value" in k.strip().lower() and "date" in k.strip().lower()), None)
+    desc_key = next((k for k in row if "desc" in k.strip().lower() or "narration" in k.strip().lower()), None)
+    ref_key = next((k for k in row if "ref" in k.strip().lower() or "cheque" in k.strip().lower() or "chq" in k.strip().lower()), None)
+    debit_key = next((k for k in row if "debit" in k.strip().lower() or "withdrawal" in k.strip().lower() or "dr" in k.strip().lower().split()), None)
+    credit_key = next((k for k in row if "credit" in k.strip().lower() or "deposit" in k.strip().lower() or "cr" in k.strip().lower().split()), None)
+    balance_key = next((k for k in row if "balance" in k.strip().lower() or "bal" in k.strip().lower().split()), None)
 
     description = row.get(desc_key, "") if desc_key else ""
 
@@ -990,13 +999,22 @@ def _parse_sbi_row(row: dict) -> dict:
 
 def _parse_hdfc_row(row: dict) -> dict:
     """Parse a single HDFC format row into normalized dict."""
-    date_key = next((k for k in row if k.strip().lower() in ("date", "txn date")), None)
-    narration_key = next((k for k in row if "narration" in k.lower() or "description" in k.lower()), None)
-    ref_key = next((k for k in row if "chq" in k.lower() or "ref" in k.lower()), None)
-    value_dt_key = next((k for k in row if "value" in k.lower()), None)
-    withdrawal_key = next((k for k in row if "withdrawal" in k.lower() or "debit" in k.lower() or "dr" in k.lower().split()), None)
-    deposit_key = next((k for k in row if "deposit" in k.lower() or "credit" in k.lower() or "cr" in k.lower().split()), None)
-    balance_key = next((k for k in row if "closing" in k.lower() or "balance" in k.lower() or "bal" in k.lower().split()), None)
+    # More lenient date key matching
+    date_key = None
+    for k in row:
+        k_lower = k.strip().lower()
+        if k_lower in ("date", "txn date", "transaction date"):
+            date_key = k
+            break
+    if not date_key:
+        date_key = next((k for k in row if "date" in k.strip().lower() and "value" not in k.strip().lower()), None)
+
+    narration_key = next((k for k in row if "narration" in k.strip().lower() or "description" in k.strip().lower()), None)
+    ref_key = next((k for k in row if "chq" in k.strip().lower() or "ref" in k.strip().lower()), None)
+    value_dt_key = next((k for k in row if "value" in k.strip().lower() and "date" in k.strip().lower()), None)
+    withdrawal_key = next((k for k in row if "withdrawal" in k.strip().lower() or "debit" in k.strip().lower() or "dr" in k.strip().lower().split()), None)
+    deposit_key = next((k for k in row if "deposit" in k.strip().lower() or "credit" in k.strip().lower() or "cr" in k.strip().lower().split()), None)
+    balance_key = next((k for k in row if "closing" in k.strip().lower() or "balance" in k.strip().lower() or "bal" in k.strip().lower().split()), None)
 
     description = row.get(narration_key, "") if narration_key else ""
 
